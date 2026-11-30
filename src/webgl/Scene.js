@@ -18,7 +18,6 @@ import { particlesVertex, particlesFragment } from './shaders.js'
 
 const BASE = import.meta.env.BASE_URL
 const FONT = `${BASE}fonts/space-grotesk-latin-500-normal.woff`
-const FONT_BOLD = `${BASE}fonts/space-grotesk-latin-700-normal.woff`
 
 // Estado visual de cada sección. GSAP interpola entre ellos.
 // El orbe es siempre el mismo: el anillo "breathing" de thinking-orbs.
@@ -27,21 +26,21 @@ const ORB_RADIUS = 2
 // Tamaños pensados para 1440 × 900: el anillo mide ~800 px en las secciones de contenido
 // (más del doble que cualquier tarjeta) y ~860 px en la portada.
 const PRESETS = {
-  inicio:     { coreX: 0,     coreY: 0,    coreScale: 1.18, camZ: 6.2, hue: 0.54, danger: 0,    ring: 0, words: 0, glow: 1.3, spin: 0.7 },
-  manifiesto: { coreX: 0,     coreY: 0,    coreScale: 1.25, camZ: 7.4, hue: 0.56, danger: 0,    ring: 0, words: 1, glow: 1.3, spin: 0.7 },
+  inicio:     { coreX: 0,     coreY: 0,    coreScale: 1.18, camZ: 6.2, hue: 0.54, danger: 0,    ring: 0, glow: 1.3, spin: 0.7 },
+  manifiesto: { coreX: 0,     coreY: 0,    coreScale: 1.25, camZ: 7.4, hue: 0.56, danger: 0,    ring: 0, glow: 1.3, spin: 0.7 },
   // Enmarca el SMS de la anatomía
-  anatomia:   { coreX: 0,     coreY: 0,    coreScale: 1.21, camZ: 8.5, hue: 0.54, danger: 0.5,  ring: 0, words: 0, glow: 1.3, spin: 0.7 },
-  delitos:    { coreX: 2.3,   coreY: 0,    coreScale: 1.27, camZ: 7.0, hue: 0.54, danger: 0.9,  ring: 1, words: 0, glow: 1.3, spin: 0.7 },
+  anatomia:   { coreX: 0,     coreY: 0,    coreScale: 1.21, camZ: 8.5, hue: 0.54, danger: 0.5,  ring: 0, glow: 1.3, spin: 0.7 },
+  delitos:    { coreX: 2.3,   coreY: 0,    coreScale: 1.27, camZ: 7.0, hue: 0.54, danger: 0.9,  ring: 1, glow: 1.3, spin: 0.7 },
   // Detrás del título, a la izquierda: el texto grande se lee bien sobre los puntos
-  fraudes:    { coreX: -2.56, coreY: 1.0,  coreScale: 1.1,  camZ: 7.6, hue: 0.07, danger: 0.55, ring: 0, words: 0, glow: 1.3, spin: 0.7 },
+  fraudes:    { coreX: -2.56, coreY: 1.0,  coreScale: 1.1,  camZ: 7.6, hue: 0.07, danger: 0.55, ring: 0, glow: 1.3, spin: 0.7 },
   // Rodea el móvil del juego
-  detecta:    { coreX: 1.77,  coreY: 0,    coreScale: 1.24, camZ: 7.0, hue: 0.72, danger: 0.2,  ring: 0, words: 0, glow: 1.3, spin: 0.7 },
-  consejos:   { coreX: 2.8,   coreY: 0,    coreScale: 1.18, camZ: 6.8, hue: 0.5,  danger: 0,    ring: 0, words: 0, glow: 1.3, spin: 0.7 },
-  fuentes:    { coreX: -2.73, coreY: 0.84, coreScale: 0.9,  camZ: 10,  hue: 0.55, danger: 0,    ring: 0, words: 0, glow: 1.3, spin: 0.7 },
+  detecta:    { coreX: 1.77,  coreY: 0,    coreScale: 1.24, camZ: 7.0, hue: 0.72, danger: 0.2,  ring: 0, glow: 1.3, spin: 0.7 },
+  consejos:   { coreX: 2.8,   coreY: 0,    coreScale: 1.18, camZ: 6.8, hue: 0.5,  danger: 0,    ring: 0, glow: 1.3, spin: 0.7 },
+  fuentes:    { coreX: -2.73, coreY: 0.84, coreScale: 0.9,  camZ: 10,  hue: 0.55, danger: 0,    ring: 0, glow: 1.3, spin: 0.7 },
 }
 
 // Valores que se mezclan con el scroll (el resto del estado lo animan tweens puntuales)
-const KEYS = ['coreX', 'coreY', 'coreScale', 'camZ', 'hue', 'danger', 'ring', 'words', 'glow', 'spin']
+const KEYS = ['coreX', 'coreY', 'coreScale', 'camZ', 'hue', 'danger', 'ring', 'glow', 'spin']
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
 const RED = new THREE.Color('#e5484d')
@@ -195,33 +194,6 @@ export class Scene {
       this.ringTexts.push(t)
     })
     this.world.add(this.ring)
-
-    // ── Palabras gigantes huecas para el manifiesto ──
-    this.words = new THREE.Group()
-    const mkWord = (txt, x, y, z, size) => {
-      const t = new Text()
-      t.text = txt
-      t.font = FONT_BOLD
-      t.fontSize = size
-      t.letterSpacing = -0.02
-      t.anchorX = 'center'
-      t.anchorY = 'middle'
-      t.color = 0x9fe8ff
-      t.fillOpacity = 0
-      t.strokeWidth = '1.2%'
-      t.strokeColor = 0x9fe8ff
-      t.strokeOpacity = 1
-      t.material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })
-      t.position.set(x, y, z)
-      t.userData.base = new THREE.Vector3(x, y, z)
-      t.sync()
-      this.words.add(t)
-      return t
-    }
-    mkWord('DETECTA', -1.2, 1.35, -2.5, 1.25)
-    mkWord('ENTIENDE', 1.4, 0.0, -4.5, 1.25)
-    mkWord('PROTEGE', -0.6, -1.4, -6.5, 1.25)
-    this.world.add(this.words)
   }
 
   initPost() {
@@ -272,7 +244,7 @@ export class Scene {
   // Al abrir el dossier de una estafa, el orbe se coloca a la izquierda y se tiñe de su color
   focus(scam) {
     this.pulse(1)
-    this.focusPreset = { ...PRESETS.inicio, coreX: this.isMobile ? 0 : -2.35, coreY: 0, coreScale: 1.17, camZ: 6.6, hue: scam.hue, danger: 0.25, ring: 0, words: 0 }
+    this.focusPreset = { ...PRESETS.inicio, coreX: this.isMobile ? 0 : -2.35, coreY: 0, coreScale: 1.17, camZ: 6.6, hue: scam.hue, danger: 0.25, ring: 0 }
   }
 
   unfocus() {
@@ -428,16 +400,6 @@ export class Scene {
       t.scale.setScalar(t.scale.x + (scl - t.scale.x) * k)
     })
     this.ring.scale.setScalar(0.85 + s.ring * 0.15)
-
-    // Palabras del manifiesto
-    this.words.visible = s.words > 0.01
-    this.words.children.forEach((w, i) => {
-      w.strokeOpacity = s.words * 0.85
-      w.material.opacity = s.words
-      w.position.x = w.userData.base.x + Math.sin(time * 0.3 + i * 2) * 0.12 + this.pointerSmooth.x * (0.3 + i * 0.25)
-      w.position.y = w.userData.base.y + Math.cos(time * 0.25 + i) * 0.08 + this.pointerSmooth.y * (0.2 + i * 0.15)
-      w.position.z = w.userData.base.z + (1 - s.words) * -4
-    })
 
     // Cámara con parallax del ratón
     const cx = this.pointerSmooth.x * 0.45 + s.camX

@@ -47,10 +47,8 @@ const sceneReady = (async () => {
     const { Scene, preloadFont } = await import('./webgl/Scene.js')
     scene = new Scene(document.getElementById('webgl'), { scams, lowPower, reducedMotion: reduced })
     const base = import.meta.env.BASE_URL
-    await Promise.all(
-      ['500', '700'].map(
-        (w) => new Promise((res) => preloadFont({ font: `${base}fonts/space-grotesk-latin-${w}-normal.woff`, characters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZÁÉÍÓÚÑ /' }, res))
-      )
+    await new Promise((res) =>
+      preloadFont({ font: `${base}fonts/space-grotesk-latin-500-normal.woff`, characters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZÁÉÍÓÚÑ /' }, res)
     )
   } catch (err) {
     console.warn('WebGL desactivado:', err)
